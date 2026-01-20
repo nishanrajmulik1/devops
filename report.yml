@@ -1,0 +1,32 @@
+---
+- name: generate report
+  hosts: all
+  vars:
+    header: |
+      HOSTNAME, OPERATING SYSTEM, IP_ADDRESS, RAM_IN_MB
+    report: |
+      {{ ansible_hostname }},{{ ansible_distribution }} {{ ansible_distribution_release }} {{ ansible_distribution_version }}, {{ ansible_default_ipv4.address }},{{ ansible_memtotal_mb }}
+  tasks:
+    - name: create report using copy module
+      copy:
+        content: "{{ report }}"
+        dest: "/tmp/{{ ansible_hostname }}.csv"
+    - name: fetch to control node
+      fetch:
+        src: "/tmp/{{ ansible_hostname }}.csv"
+        dest: /tmp/reports/
+        flat: true
+    - name: use shell module on control node
+      shell: cat /tmp/reports/* > /tmp/master_report.csv
+      delegate_to: localhost
+      run_once: true
+    - name: use copy module and create new file with header
+      copy:
+        content: "{{ header }}"
+        dest: /tmp/reports/finalreport.csv
+      delegate_to: localhost
+      run_once: true
+    - name: use shell module and merge vars_files
+      shell: cat /tmp/reports/master_report.csv >> /tmp/reports/finalreport.csv
+      delegate_to: localhost
+      run_once: true
