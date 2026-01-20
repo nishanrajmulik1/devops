@@ -1,5 +1,5 @@
 ---
-- name: generate report
+- name: generate OS report
   hosts: all
   vars:
     header: |
